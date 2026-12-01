@@ -1,6 +1,3 @@
-# Write a program that generates a random password with a length from 8 to 15 characters.
-# Use the RandomLetter() function you have already created.
-
 import random 
 import string
 
