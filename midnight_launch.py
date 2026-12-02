@@ -1,13 +1,5 @@
 """
-Ultra-Detailed Integrated Scene Simulation  (v2)
-
-Controls:
-    SPACE  - start a rocket countdown right now
-    H      - toggle the HUD
-    ESC    - quit
-
-Test options (optional):
-    python scene.py --frames 420 --shots 90,255,330 --prefix /tmp/scene
+99% MADE BY AI - Just made this for fun lowk
 """
 import argparse
 import math
