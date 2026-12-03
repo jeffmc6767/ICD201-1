@@ -1,85 +1,115 @@
 #########################################
-# File Name: SnakeTemplate.py
-# Description: This program is a template for Snake Game.
-#              It demonstrates how to move and lengthen the snake.
-# Author: ICS2O
-# Date: 05/05/2023
+# File Name: SnakeGame.py
+# Description: Snake game with parameters
+# Author: ICS2O (Modified)
+# Date: 2026
 #########################################
 from random import randint
 import pygame
 pygame.init()
+pygame.font.init()
+
 WIDTH = 800
-HEIGHT= 600
-gameWindow=pygame.display.set_mode((WIDTH,HEIGHT))
+HEIGHT = 600
+gameWindow = pygame.display.set_mode((WIDTH, HEIGHT))
 
-TOP    = 0
-BOTTOM = HEIGHT
-MIDDLE = WIDTH//2
-WHITE  = (255,255,255)
-BLACK  = (  0,  0,  0)
-OUTLINE=0
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+GREEN = (0, 255, 0)
+BLUE = (0, 0, 255)
+OUTLINE = 0
 
-#---------------------------------------#
+font = pygame.font.SysFont(None, 36)
+
+# ---------------------------------------#
 # functions                             #
-#---------------------------------------#
-def redrawGameWindow():
+# ---------------------------------------#
+def redrawGameWindow(score):
     gameWindow.fill(BLACK)
+    
+    # Draw apple
+    pygame.draw.circle(gameWindow, RED, (appleX, appleY), SEGMENT_R, OUTLINE)
+    
+    # Draw snake segments
     for i in range(len(segX)):
-        segmentCLR = (randint(0,255),randint(0,255),randint(0,255)) 
+        if i == 0:
+            segmentCLR = GREEN  # Head color
+        else:
+            segmentCLR = BLUE   # Body color
+            
         pygame.draw.circle(gameWindow, segmentCLR, (segX[i], segY[i]), SEGMENT_R, OUTLINE)
-    pygame.display.update() 
+        
+    scoreText = font.render(f"Score: {score}", True, WHITE)
+    gameWindow.blit(scoreText, (10, 10))
+    
+    pygame.display.update()
 
-#---------------------------------------#
+# ---------------------------------------#
 # main program                          #
-#---------------------------------------#
-# snake's properties
+# ---------------------------------------#
 SEGMENT_R = 10
 HSTEP = 20
 VSTEP = 20
 stepX = 0
-stepY = -VSTEP                          # (-) because initially the snake moves upwards
+stepY = -VSTEP  
 segX = []
 segY = []
-for i in range(4):                      # add coordinates for the head and 3 segments
-    segX.append(MIDDLE)
-    segY.append(BOTTOM + i*VSTEP)
-#---------------------------------------#
-print("Use the arrows and the space bar.")
-print("Hit ESC to end the program.")
-clock = pygame.time.Clock()
-FPS = 30    
-inPlay = True
-while inPlay:
-    redrawGameWindow()
-    clock.tick(FPS)
+for i in range(4):                      
+    segX.append(WIDTH // 2)
+    segY.append(HEIGHT // 2 + i * VSTEP)
 
-    # move the segments
-    lastIndex = len(segX)-1
-    for i in range(lastIndex,0,-1):     # starting from the tail, and going backwards:
-        segX[i]=segX[i-1]               # every segment takes the coordinates
-        segY[i]=segY[i-1]               # of the previous one
-    # move the head
-    segX[0] = segX[0] + stepX
-    segY[0] = segY[0] + stepY
+appleX = randint(0, (WIDTH // HSTEP) - 1) * HSTEP
+appleY = randint(0, (HEIGHT // VSTEP) - 1) * VSTEP
+
+score = 0
+clock = pygame.time.Clock()
+FPS = 15    
+inPlay = True
+
+while inPlay:
+    redrawGameWindow(score)
+    clock.tick(FPS)
 
     keys = pygame.key.get_pressed()
     if keys[pygame.K_ESCAPE]:
         inPlay = False
-    if keys[pygame.K_LEFT]:
+    if keys[pygame.K_LEFT] and stepX == 0:
         stepX = -HSTEP
         stepY = 0
-    if keys[pygame.K_RIGHT]:
+    if keys[pygame.K_RIGHT] and stepX == 0:
         stepX = HSTEP
         stepY = 0
-    if keys[pygame.K_UP]:
+    if keys[pygame.K_UP] and stepY == 0:
         stepX = 0
         stepY = -VSTEP
-    if keys[pygame.K_DOWN]:
+    if keys[pygame.K_DOWN] and stepY == 0:
         stepX = 0
         stepY = VSTEP
-    if keys[pygame.K_SPACE]:            # if space bar is pressed, add a segment:
-        segX.append(segX[-1])           # assign it the same x and y coordinates
-        segY.append(segY[-1])           # as those of the last segment (at index -1)
+
+    lastIndex = len(segX) - 1
+    for i in range(lastIndex, 0, -1):     
+        segX[i] = segX[i - 1]               
+        segY[i] = segY[i - 1]               
+    
+    segX[0] = segX[0] + stepX
+    segY[0] = segY[0] + stepY
+
+    if segX[0] < 0 or segX[0] >= WIDTH or segY[0] < 0 or segY[0] >= HEIGHT:
+        inPlay = False
+
+    for i in range(1, len(segX)):
+        if segX[0] == segX[i] and segY[0] == segY[i]:
+            inPlay = False
+
+    if segX[0] == appleX and segY[0] == appleY:
+        score += 1
+        segX.append(segX[-1])
+        segY.append(segY[-1])
+        appleX = randint(0, (WIDTH // HSTEP) - 1) * HSTEP
+        appleY = randint(0, (HEIGHT // VSTEP) - 1) * VSTEP
+
     pygame.event.clear()
-#---------------------------------------#    
+
 pygame.quit()
+print(f"Game Over! Final Score: {score}")
