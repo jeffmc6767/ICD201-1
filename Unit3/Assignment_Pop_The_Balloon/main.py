@@ -84,15 +84,20 @@ FPS = 30
 inPlay = True
 
 ############################################# MAIN LOOP
+
 while inPlay:
+# End game
     keys = pygame.key.get_pressed()
     if keys[pygame.K_ESCAPE]:
         inPlay = False  
+
 
     elapsedTime = round((pygame.time.get_ticks() - startTicks) / 1000, 1)
 
     redrawGameWindow()
     clock.tick(FPS)
+
+
 
     for i in range(NUM_BALLOONS):
         if balloonVISIBLE[i]:
@@ -115,7 +120,7 @@ while inPlay:
     if poppedCount + escapedCount == NUM_BALLOONS:
         inPlay = False
 
-        ########3######33#3##3# end loop 
+######### END LOOP 
 
 gameWindow.fill(SKY_BLUE)
 pygame.draw.rect(gameWindow, GRASS_GREEN, (0, HEIGHT - 80, WIDTH, 80))

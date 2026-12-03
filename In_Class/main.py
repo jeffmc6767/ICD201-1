@@ -1,3 +1,5 @@
-baloons = [1,2,3,4,5]
+x = set()
 
-print(len(baloons))
+while True:
+    y = int(input())
+    s.add(y)
