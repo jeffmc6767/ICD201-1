@@ -1,6 +1,6 @@
 #########################################
-# File Name: PopTheBalloon.py
-# Description: Balloon popping game using lists
+# File Name: main.py
+# Description: Pop balloon with backround
 # Author: ICS2O
 # Date: 30/04/2023
 #########################################
@@ -54,7 +54,7 @@ def redrawGameWindow():
     pygame.display.update()
 
 # ---------------------------------------#
-# main program                          #
+# main program                           #
 # ---------------------------------------#
 NUM_BALLOONS = 25  
 
