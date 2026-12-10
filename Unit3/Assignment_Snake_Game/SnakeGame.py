@@ -1,7 +1,7 @@
 #########################################
 # File Name: SnakeGame.py
 # Description: Snake game with parameters
-# Author: ICS2O (Modified)
+# Author: ICS2O 
 # Date: 2026
 #########################################
 from random import randint
@@ -34,9 +34,9 @@ def redrawGameWindow(score):
     # Draw snake segments
     for i in range(len(segX)):
         if i == 0:
-            segmentCLR = GREEN  # Head color
+            segmentCLR = GREEN  # Head 
         else:
-            segmentCLR = BLUE   # Body color
+            segmentCLR = BLUE   # Body 
             
         pygame.draw.circle(gameWindow, segmentCLR, (segX[i], segY[i]), SEGMENT_R, OUTLINE)
         
