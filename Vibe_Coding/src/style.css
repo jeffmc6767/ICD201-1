@@ -79,7 +79,7 @@ canvas#c {
   width: 120px;
   height: 120px;
 }
-#crosshair {
+#crosshair { display: none;
   position: absolute;
   inset: 0;
 }
