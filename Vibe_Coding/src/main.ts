@@ -5,6 +5,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 type PlaneDef = { name: string; url: string; scale: number; yawOffset: number; cameraDistance: number; cameraHeight: number; };
 const PLANE_DEFS: PlaneDef[] = [
@@ -23,24 +24,38 @@ const hitmarker = document.getElementById('hitmarker')!;
 const messageEl = document.getElementById('message')!;
 const helpEl = document.getElementById('help')!;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xc7d8e8, 0.00016);
+scene.fog = new THREE.FogExp2(0xcfe0ee, 0.00003);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 30000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.25, 0.6, 0.85);
+composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const hemi = new THREE.HemisphereLight(0xd7ecff, 0x8a9a86, 0.6);
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0x8d9b7d, 1.0);
 scene.add(hemi);
-const sunLight = new THREE.DirectionalLight(0xfff6e6, 1.2);
+const sunLight = new THREE.DirectionalLight(0xfff3dc, 3.0);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(4096,4096);
+const d=3000; sunLight.shadow.camera.left=-d; sunLight.shadow.camera.right=d; sunLight.shadow.camera.top=d; sunLight.shadow.camera.bottom=-d;
+sunLight.shadow.camera.near=50; sunLight.shadow.camera.far=7000; sunLight.shadow.bias=-0.0003;
 scene.add(sunLight);
+scene.add(sunLight.target);
+const fillLight = new THREE.DirectionalLight(0xc9ddff, 0.8);
+fillLight.position.set(-400, 300, -300);
+scene.add(fillLight);
+const ambient = new THREE.AmbientLight(0xffffff, 0.2);
+scene.add(ambient);
 const sky = new Sky();
 sky.scale.setScalar(30000);
 scene.add(sky);
@@ -58,7 +73,7 @@ gctx.fillStyle='#7f8d74'; gctx.fillRect(0,0,256,256);
 for(let i=0;i<4000;i++){ const v=110+Math.floor(Math.random()*50); gctx.fillStyle=`rgb(${v},${v+10},${v-10})`; gctx.fillRect(Math.random()*256,Math.random()*256,2,2); }
 const groundTex=new THREE.CanvasTexture(groundCanvas); groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping; groundTex.repeat.set(80,80); groundTex.colorSpace=THREE.SRGBColorSpace;
 const landBase = new THREE.Mesh(new THREE.PlaneGeometry(50000, 50000), new THREE.MeshStandardMaterial({ map:groundTex, color: 0xb7c2ad, roughness: 1, metalness:0.02 }));
-landBase.rotation.x = -Math.PI / 2; landBase.position.y = 0; landBase.receiveShadow=false; scene.add(landBase);
+landBase.rotation.x = -Math.PI / 2; landBase.position.y = 0; landBase.receiveShadow=true; scene.add(landBase);
 
 type MapData = { bbox:number[]; center:[number,number]; waters:{pts:[number,number][]}[]; roads:{pts:[number,number][];kind?:string}[]; buildings:{c:[number,number];w:number;d:number;h:number}[]; parks:{pts:[number,number][]}[] };
 let mapData: MapData | null = null;
@@ -82,7 +97,7 @@ function addSegment(a:THREE.Vector2,b:THREE.Vector2,width:number,mat:THREE.Mater
   const nx=-dir.y/len*(width/2), nz=dir.x/len*(width/2);
   const verts=new Float32Array([a.x-nx,y,a.y-nz,b.x-nx,y,b.y-nz,b.x+nx,y,b.y+nz,a.x-nx,y,a.y-nz,b.x+nx,y,b.y+nz,a.x+nx,y,a.y+nz]);
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(verts,3)); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo,mat));
+  const m=new THREE.Mesh(geo,mat); m.receiveShadow=true; scene.add(m);
 }
 
 const keys: Record<string, boolean> = {};
@@ -248,7 +263,7 @@ const loader = new GLTFLoader();
 const rawModelCache = new Map<string, THREE.Object3D>();
 function prepareModel(root:THREE.Object3D, def:PlaneDef){
   const wrap=new THREE.Group();
-  root.traverse((obj)=>{ const mesh=obj as THREE.Mesh; if(mesh.isMesh){ mesh.castShadow=false; mesh.receiveShadow=false; const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material]; for(const m of mats){ const mat=m as any; if('metalness' in mat){ mat.metalness=Math.min(0.8,mat.metalness??0.4); mat.roughness=Math.max(0.25,mat.roughness??0.5); mat.needsUpdate=true; } } } });
+  root.traverse((obj)=>{ const mesh=obj as THREE.Mesh; if(mesh.isMesh){ mesh.castShadow=true; mesh.receiveShadow=true; const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material]; for(const m of mats){ const mat=m as any; if('metalness' in mat){ mat.metalness=Math.min(0.9, (mat.metalness??0.4)*1.1); mat.roughness=Math.max(0.18, (mat.roughness??0.5)*0.85); mat.envMapIntensity=1.2; mat.needsUpdate=true; } } } });
   const box=new THREE.Box3().setFromObject(root); const size=new THREE.Vector3(); const center=new THREE.Vector3(); box.getSize(size); box.getCenter(center); root.position.sub(center); wrap.add(root);
   const autoYaw = size.x>size.z ? Math.PI/2 : 0; wrap.rotation.y = autoYaw + def.yawOffset; wrap.scale.setScalar(def.scale);
   const box2=new THREE.Box3().setFromObject(wrap); const c2=new THREE.Vector3(); box2.getCenter(c2); wrap.position.sub(c2); return wrap;
@@ -710,7 +725,7 @@ function updateCamera(dt:number){
 }
 function drawRadar(){ const c=document.getElementById('radar') as HTMLCanvasElement|null; if(!c) return; const ctx=c.getContext('2d'); if(!ctx) return; const w=c.width,h=c.height,cx=w/2,cy=h/2,r=Math.min(w,h)/2-6; ctx.clearRect(0,0,w,h); ctx.fillStyle='rgba(0,20,10,0.55)'; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='rgba(120,255,180,0.35)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.arc(cx,cy,r*0.5,0,Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx-r,cy); ctx.lineTo(cx+r,cy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx,cy+r); ctx.stroke(); const range=3000; const forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.group.quaternion); const heading=Math.atan2(forward.x,-forward.z); function toRadar(wx:number,wz:number){ const dx=wx-player.group.position.x; const dz=wz-player.group.position.z; const cos=Math.cos(-heading); const sin=Math.sin(-heading); const rx=dx*cos-dz*sin; const rz=dx*sin+dz*cos; return {x:cx+(rx/range)*r, y:cy+(rz/range)*r}; } for(const e of enemies){ if(e.dead) continue; const p=toRadar(e.group.position.x,e.group.position.z); const dx=p.x-cx,dy=p.y-cy; const d=Math.sqrt(dx*dx+dy*dy); let px=p.x,py=p.y; if(d>r-4){px=cx+dx/d*(r-4); py=cy+dy/d*(r-4);} ctx.fillStyle='#ff5a4a'; ctx.beginPath(); ctx.arc(px,py,3.5,0,Math.PI*2); ctx.fill(); } ctx.fillStyle='#7fffd4'; ctx.beginPath(); ctx.moveTo(cx,cy-6); ctx.lineTo(cx-4,cy+5); ctx.lineTo(cx+4,cy+5); ctx.closePath(); ctx.fill(); }
 function updateHUD(){ hudSpeed.textContent=String(Math.round(player.speed*3.6)); hudAlt.textContent=String(Math.max(0,Math.round(player.group.position.y))); hudThrottle.style.width=`${Math.round(player.throttle*100)}%`; hudTargets.textContent=String(enemies.filter(e=>!e.dead).length); drawRadar(); }
-function onResize(){ camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight); composer.setSize(window.innerWidth,window.innerHeight); }
+function onResize(){ camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight); composer.setSize(window.innerWidth,window.innerHeight); bloom.setSize(window.innerWidth, window.innerHeight); }
 window.addEventListener('resize', onResize);
 
 
@@ -728,7 +743,7 @@ function addWaterPoly(pts: [number,number][], mat: THREE.Material, y=0.3) {
   shape.closePath();
   const geo = new THREE.ShapeGeometry(shape);
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.rotation.x = -Math.PI/2; mesh.position.y = y; scene.add(mesh);
+  mesh.rotation.x = -Math.PI/2; mesh.position.y = y; mesh.receiveShadow=true; scene.add(mesh);
 }
 
 
@@ -737,7 +752,7 @@ function addRoadSeg(a:THREE.Vector2,b:THREE.Vector2,width:number,mat:THREE.Mater
   const nx=-dir.y/len*(width/2), nz=dir.x/len*(width/2);
   const verts=new Float32Array([a.x-nx,y,a.y-nz,b.x-nx,y,b.y-nz,b.x+nx,y,b.y+nz,a.x-nx,y,a.y-nz,b.x+nx,y,b.y+nz,a.x+nx,y,a.y+nz]);
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(verts,3)); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo,mat));
+  const m=new THREE.Mesh(geo,mat); m.receiveShadow=true; scene.add(m);
 }
 function generateCity(){
   mapCenterLon = 0; mapCenterLat = 0;
@@ -814,7 +829,7 @@ function generateCity(){
     new THREE.MeshStandardMaterial({color:0xc8b9a5,roughness:0.95,metalness:0.03}),
   ];
   const total=9000; const perMat=Math.ceil(total/mats.length);
-  const insts=mats.map(m=>{ const inst=new THREE.InstancedMesh(geo,m,perMat); inst.instanceMatrix.setUsage(THREE.StaticDrawUsage); inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(perMat*3),3); scene.add(inst); return inst; });
+  const insts=mats.map(m=>{ const inst=new THREE.InstancedMesh(geo,m,perMat); inst.instanceMatrix.setUsage(THREE.StaticDrawUsage); inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(perMat*3),3); inst.castShadow=true; inst.receiveShadow=true; scene.add(inst); return inst; });
   const counts=[0,0,0,0]; const dummy=new THREE.Object3D();
   const colorTmp=new THREE.Color();
   function isWaterArea(x:number,z:number){
@@ -866,6 +881,10 @@ function generateCity(){
 }
 
 function animate(){ requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),0.05); const now=performance.now()/1000; updatePlayer(dt); updateEnemies(dt,now); updateTracers(dt); updateMissiles(dt); updateMissileTrails(dt); updateFlares(dt); updateNukes(dt); updateExplosions(dt);
+  // follow shadows to player
+  sunLight.position.set(player.group.position.x+800, 1200, player.group.position.z+600);
+  sunLight.target.position.copy(player.group.position);
+  sunLight.target.updateMatrixWorld();
   if(playerExhaust.group.visible && !player.dead){
     const afterburner = !!keys['KeyZ'] && !player.gearDown;
     const power = clamp((player.throttle*0.7 + (player.speed/520)*0.3) + (afterburner?0.6:0), 0.18, 1.6);
