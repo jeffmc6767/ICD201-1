@@ -469,26 +469,20 @@ function fireMissileBarrage(){
   const right = new THREE.Vector3(1,0,0).applyQuaternion(player.group.quaternion);
   const up = new THREE.Vector3(0,1,0).applyQuaternion(player.group.quaternion);
   const used = new Set<Enemy>();
-  for(let i=0;i<500;i++){
-    const row = Math.floor(i / 25);
-    const col = i % 25;
-    const side = (col - 12) * 1.2;
-    const vertical = -(row % 2) * 0.8;
-    const back = -row * 0.15;
+  for(let i=0;i<10;i++){
+    const side = (i - 4.5) * 1.2;
     const launchPos = pos.clone()
-      .add(down.clone().multiplyScalar(2.2 + Math.max(0, vertical)))
+      .add(down.clone().multiplyScalar(2.2))
       .add(right.clone().multiplyScalar(side))
-      .add(up.clone().multiplyScalar(vertical))
-      .add(dir.clone().multiplyScalar(back));
+      .add(dir.clone().multiplyScalar(-i * 0.15));
     const target = pickClosestFrontEnemy(launchPos, dir, used);
     if(target) used.add(target);
     const spread = dir.clone()
-      .add(right.clone().multiplyScalar((col - 12) * 0.003))
-      .add(up.clone().multiplyScalar((row - 10) * 0.0015))
+      .add(right.clone().multiplyScalar((i - 4.5) * 0.004))
       .normalize();
     launchMissile(launchPos, spread, target, 320, 1.0);
   }
-  showMessage('MISSILE BARRAGE (500)', 1200); playMissile(); noiseBurst(0.3,0.06);
+  showMessage('MISSILE BARRAGE (10)', 900); playMissile(); noiseBurst(0.3,0.06);
 }
 
 type Nuke={mesh:THREE.Group; vel:THREE.Vector3; life:number};
@@ -943,14 +937,14 @@ async function init(){
   player.speed=0; player.throttle=0; player.velocity.set(0,0,0);
   await switchPlane(0);
   const spawnPromises: Promise<any>[] = [];
-  for(let i=0;i<500;i++){
+  for(let i=0;i<100;i++){
     const def = PLANE_DEFS[i % PLANE_DEFS.length];
     const angle = Math.random() * Math.PI * 2;
     // dense in middle, some spread far
-    const r = Math.random() < 0.55 ? (Math.random()*3500) : (3500 + Math.random()*9000);
+    const r = Math.random() < 0.6 ? (Math.random()*3000) : (3000 + Math.random()*7000);
     const pos = new THREE.Vector3(
       player.group.position.x + Math.cos(angle)*r,
-      250 + Math.random()*1600,
+      250 + Math.random()*1400,
       player.group.position.z + Math.sin(angle)*r
     );
     spawnPromises.push(spawnEnemy(def, pos));
