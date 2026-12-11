@@ -642,9 +642,9 @@ function updatePlayer(dt:number){
   if(keys['ControlLeft']||keys['ControlRight']||keys['ArrowDown']) player.throttle -= dt*0.35;
   player.throttle=clamp(player.throttle,0,1);
   const afterburner = !!keys['KeyZ'] && !player.gearDown;
-  const maxSpeed=player.gearDown?420:(afterburner?1200:520);
+  const maxSpeed=player.gearDown?420:(afterburner?2600:520);
   if(afterburner) player.throttle = 1;
-  player.speed=damp(player.speed, maxSpeed*player.throttle, afterburner?2.5:1.2, dt);
+  player.speed=damp(player.speed, maxSpeed*player.throttle, afterburner?4.5:1.2, dt);
   const pitchInput=(keys['KeyS']?1:0)-(keys['KeyW']?1:0); const rollInput=(keys['KeyD']?1:0)-(keys['KeyA']?1:0); const yawInput=(keys['KeyE']?1:0)-(keys['KeyQ']?1:0);
   const speedFactor=clamp(player.speed/260,0.45,1.2); const q=player.group.quaternion;
   q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), pitchInput*1.1*speedFactor*dt));
@@ -718,7 +718,7 @@ window.addEventListener('resize', onResize);
 
 
 
-function addWaterPoly(pts: [number,number][], mat: THREE.Material, y=0.05) {
+function addWaterPoly(pts: [number,number][], mat: THREE.Material, y=0.3) {
   const shape = new THREE.Shape();
   pts.forEach((p,i)=>{ if(i===0) shape.moveTo(p[0], -p[1]); else shape.lineTo(p[0], -p[1]); });
   shape.closePath();
@@ -728,7 +728,7 @@ function addWaterPoly(pts: [number,number][], mat: THREE.Material, y=0.05) {
 }
 
 
-function addRoadSeg(a:THREE.Vector2,b:THREE.Vector2,width:number,mat:THREE.Material,y=0.1){
+function addRoadSeg(a:THREE.Vector2,b:THREE.Vector2,width:number,mat:THREE.Material,y=0.6){
   const dir=b.clone().sub(a); const len=dir.length(); if(len<0.5) return;
   const nx=-dir.y/len*(width/2), nz=dir.x/len*(width/2);
   const verts=new Float32Array([a.x-nx,y,a.y-nz,b.x-nx,y,b.y-nz,b.x+nx,y,b.y+nz,a.x-nx,y,a.y-nz,b.x+nx,y,b.y+nz,a.x+nx,y,a.y+nz]);
@@ -737,52 +737,52 @@ function addRoadSeg(a:THREE.Vector2,b:THREE.Vector2,width:number,mat:THREE.Mater
 }
 function generateCity(){
   mapCenterLon = 0; mapCenterLat = 0;
-  const waterMat = new THREE.MeshStandardMaterial({color:0x246d96, roughness:0.3, metalness:0.05});
-  const parkMat = new THREE.MeshStandardMaterial({color:0x5f7a55, roughness:1});
-  const roadMat = new THREE.MeshStandardMaterial({color:0x3f4448, roughness:0.95});
-  const runwayMat = new THREE.MeshStandardMaterial({color:0x2f3338, roughness:0.9});
-  const shoulderMat = new THREE.MeshStandardMaterial({color:0x5a6066, roughness:1});
-  const lineMat = new THREE.MeshBasicMaterial({color:0xffffff});
+  const waterMat = new THREE.MeshStandardMaterial({color:0x7c8a74, roughness:1, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+  const parkMat = new THREE.MeshStandardMaterial({color:0x5f7a55, roughness:1, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+  const roadMat = new THREE.MeshStandardMaterial({color:0x3f4448, roughness:0.95, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
+  const runwayMat = new THREE.MeshStandardMaterial({color:0x2f3338, roughness:0.9, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4});
+  const shoulderMat = new THREE.MeshStandardMaterial({color:0x5a6066, roughness:1, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
+  const lineMat = new THREE.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:-5, polygonOffsetUnits:-5});
   const darkMat = new THREE.MeshStandardMaterial({color:0x8f98a1, roughness:0.85, metalness:0.1});
   const glassMat = new THREE.MeshStandardMaterial({color:0x9fb6c8, roughness:0.25, metalness:0.35});
 
   // --- Water areas (defined) ---
   // Ocean/bay south
-  addWaterPoly([[-12000,-1200],[ -6000,-1200],[-4000,-900],[-2500,-700],[-1200,-500],[0,-450],[1500,-500],[3000,-600],[5000,-700],[7000,-900],[9000,-1200],[12000,-1200],[12000,12000],[-12000,12000]], waterMat, 0.05);
+  addWaterPoly([[-12000,-1200],[ -6000,-1200],[-4000,-900],[-2500,-700],[-1200,-500],[0,-450],[1500,-500],[3000,-600],[5000,-700],[7000,-900],[9000,-1200],[12000,-1200],[12000,12000],[-12000,12000]], waterMat, 0.3);
   // River through city
-  addWaterPoly([[1200,-1200],[1600,-1200],[1800,-2500],[2200,-4500],[2000,-7000],[2400,-12000],[1800,-12000],[1400,-7000],[1600,-4500],[1200,-2500]], waterMat, 0.05);
+  addWaterPoly([[1200,-1200],[1600,-1200],[1800,-2500],[2200,-4500],[2000,-7000],[2400,-12000],[1800,-12000],[1400,-7000],[1600,-4500],[1200,-2500]], waterMat, 0.3);
   // Small lake
-  addWaterPoly([[-4500,-4200],[-3600,-4500],[-3000,-4200],[-3200,-3600],[-4000,-3400],[-4700,-3700]], waterMat, 0.05);
+  addWaterPoly([[-4500,-4200],[-3600,-4500],[-3000,-4200],[-3200,-3600],[-4000,-3400],[-4700,-3700]], waterMat, 0.3);
 
   // --- Parks ---
   [[[-1200,-2200],[-400,-2200],[-400,-1500],[-1200,-1500]],
    [[2500,-3500],[3400,-3500],[3400,-2600],[2500,-2600]],
-   [[-5200,-6200],[-4400,-6200],[-4400,-5400],[-5200,-5400]]].forEach(p=>addWaterPoly(p, parkMat, 0.06));
+   [[-5200,-6200],[-4400,-6200],[-4400,-5400],[-5200,-5400]]].forEach(p=>addWaterPoly(p, parkMat, 0.8));
 
   // --- Roads ---
   let roadCount=0;
-  for(let x=-8500; x<=8500; x+=800){ addRoadSeg(new THREE.Vector2(x,-8500), new THREE.Vector2(x,-1400), 8, roadMat, 0.1); roadCount++; if(roadCount>1600) break; }
-  for(let z=-8500; z<=-1400; z+=800){ addRoadSeg(new THREE.Vector2(-8500,z), new THREE.Vector2(8500,z), 8, roadMat, 0.1); roadCount++; if(roadCount>2400) break; }
+  for(let x=-8500; x<=8500; x+=800){ addRoadSeg(new THREE.Vector2(x,-8500), new THREE.Vector2(x,-1400), 8, roadMat, 0.6); roadCount++; if(roadCount>1600) break; }
+  for(let z=-8500; z<=-1400; z+=800){ addRoadSeg(new THREE.Vector2(-8500,z), new THREE.Vector2(8500,z), 8, roadMat, 0.6); roadCount++; if(roadCount>2400) break; }
   // main avenues
-  [[-8500,-3000,8500,-3000,16],[ -8500,-5000,8500,-5000,14],[0,-8500,0,-1400,16],[3000,-8500,3000,-1400,14],[-3000,-8500,-3000,-1400,14]].forEach(a=>addRoadSeg(new THREE.Vector2(a[0],a[1]),new THREE.Vector2(a[2],a[3]),a[4],roadMat,0.11));
+  [[-8500,-3000,8500,-3000,16],[ -8500,-5000,8500,-5000,14],[0,-8500,0,-1400,16],[3000,-8500,3000,-1400,14],[-3000,-8500,-3000,-1400,14]].forEach(a=>addRoadSeg(new THREE.Vector2(a[0],a[1]),new THREE.Vector2(a[2],a[3]),a[4],roadMat,0.65));
 
   // --- Airport / Runway (clear) ---
   // runway surface
   const rStart = new THREE.Vector2(-2400, -3000); // place on land north of water
   const rEnd   = new THREE.Vector2( 1000, -3000);
   // concrete pad
-  addRoadSeg(rStart.clone().add(new THREE.Vector2(-100,0)), rEnd.clone().add(new THREE.Vector2(100,0)), 140, shoulderMat, 0.12);
-  addRoadSeg(rStart, rEnd, 80, runwayMat, 0.14);
+  addRoadSeg(rStart.clone().add(new THREE.Vector2(-100,0)), rEnd.clone().add(new THREE.Vector2(100,0)), 140, shoulderMat, 0.7);
+  addRoadSeg(rStart, rEnd, 80, runwayMat, 0.75);
   // centerline dashes
   const rDir=rEnd.clone().sub(rStart); const rLen=rDir.length(); const rN=rDir.clone().divideScalar(rLen);
-  for(let d=140; d<rLen-140; d+=100){ const a=rStart.clone().add(rN.clone().multiplyScalar(d)); const b=rStart.clone().add(rN.clone().multiplyScalar(d+45)); addRoadSeg(a,b,4,lineMat,0.16); }
+  for(let d=140; d<rLen-140; d+=100){ const a=rStart.clone().add(rN.clone().multiplyScalar(d)); const b=rStart.clone().add(rN.clone().multiplyScalar(d+45)); addRoadSeg(a,b,4,lineMat,0.85); }
   // threshold marks
   for(const endPt of [rStart.clone().add(rN.clone().multiplyScalar(70)), rEnd.clone().add(rN.clone().multiplyScalar(-70))]){
     const perp=new THREE.Vector2(-rN.y,rN.x);
-    for(let i=-6;i<=6;i++){ if(i===0) continue; const c=endPt.clone().add(perp.clone().multiplyScalar(i*5)); addRoadSeg(c.clone().add(rN.clone().multiplyScalar(-14)), c.clone().add(rN.clone().multiplyScalar(14)), 3, lineMat, 0.16); }
+    for(let i=-6;i<=6;i++){ if(i===0) continue; const c=endPt.clone().add(perp.clone().multiplyScalar(i*5)); addRoadSeg(c.clone().add(rN.clone().multiplyScalar(-14)), c.clone().add(rN.clone().multiplyScalar(14)), 3, lineMat, 0.85); }
   }
   // taxiway to terminal
-  addRoadSeg(new THREE.Vector2(-1200,-2920), new THREE.Vector2(-300,-2920), 22, roadMat, 0.13);
+  addRoadSeg(new THREE.Vector2(-1200,-2920), new THREE.Vector2(-300,-2920), 22, roadMat, 0.72);
   // terminal / tower
   const terminal = new THREE.Mesh(new THREE.BoxGeometry(160,20,60), new THREE.MeshStandardMaterial({color:0xb8c2cc, roughness:0.6}));
   terminal.position.set(-700,10,-3100); scene.add(terminal);
@@ -813,8 +813,8 @@ function generateCity(){
     return false;
   }
   // island/peninsula land masses (draw as land on top of water)
-  addWaterPoly([[-2600,-700],[-1200,-500],[0,-450],[1200,-100],[1000,400],[600,700],[0,900],[-800,1000],[-1600,900],[-2200,500],[-2600,100]], new THREE.MeshStandardMaterial({color:0x7c8a74, roughness:1}), 0.055);
-  addWaterPoly([[2500,800],[3500,600],[4500,700],[5200,1100],[5000,1700],[4200,2100],[3200,2200],[2400,1900],[2000,1400],[2200,1000]], new THREE.MeshStandardMaterial({color:0x7c8a74, roughness:1}), 0.055);
+  addWaterPoly([[-2600,-700],[-1200,-500],[0,-450],[1200,-100],[1000,400],[600,700],[0,900],[-800,1000],[-1600,900],[-2200,500],[-2600,100]], new THREE.MeshStandardMaterial({color:0x7c8a74, roughness:1, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}), 0.5);
+  addWaterPoly([[2500,800],[3500,600],[4500,700],[5200,1100],[5000,1700],[4200,2100],[3200,2200],[2400,1900],[2000,1400],[2200,1000]], new THREE.MeshStandardMaterial({color:0x7c8a74, roughness:1, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}), 0.5);
 
   for(let i=0;i<total;i++){
     const x=(Math.random()-0.5)*17000;
