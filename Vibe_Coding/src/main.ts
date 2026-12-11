@@ -115,7 +115,6 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') resetPlayer();
   if (e.code === 'KeyF') flipCurrentPlane();
   if (e.code === 'KeyG') toggleGear();
-  if (e.code === 'KeyM') fireMissile();
   if (e.code === 'KeyN') deployFlares();
   if (e.code === 'KeyB') fireMissileBarrage();
   if (e.code === 'KeyH') dropNuke();
@@ -444,7 +443,7 @@ function launchMissile(pos:THREE.Vector3, dir:THREE.Vector3, target:Enemy|null, 
 function fireMissile(){
   if(player.dead) return;
   const now = performance.now()/1000;
-  if(now-lastMissileTime < 0.6) return;
+  if(now-lastMissileTime < 0.15) return;
   lastMissileTime = now;
   const {pos, dir} = getTurretMuzzleWorld();
   // fire from under plane
@@ -702,6 +701,7 @@ function updatePlayer(dt:number){
   turretPivot.rotation.y = 0;
   turretPivot.rotation.x = 0;
   if(keys['Space']) fireGun();
+  if(keys['KeyM']) fireMissile();
   if(muzzleFlashTimer>0){ muzzleFlashTimer-=dt; (muzzleFlash.material as THREE.MeshBasicMaterial).opacity=Math.max(0,muzzleFlashTimer/0.04);} else { (muzzleFlash.material as THREE.MeshBasicMaterial).opacity=0; }
   // building collision
   const pos = player.group.position;
