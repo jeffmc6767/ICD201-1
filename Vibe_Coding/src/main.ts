@@ -6,11 +6,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-type PlaneDef = { name: string; url: string; scale: number; yawOffset: number; cameraDistance: number; cameraHeight: number; };
+type PlaneDef = { name: string; url: string; scale: number; yawOffset: number; cameraDistance: number; cameraHeight: number; exhaustScale: number; };
 const PLANE_DEFS: PlaneDef[] = [
-  { name: 'F-22 Raptor', url: '/models/f22.glb', scale: 1.0, yawOffset: 0, cameraDistance: 38, cameraHeight: 10 },
-  { name: 'F-35-style Stealth Jet', url: '/models/f35.glb', scale: 9.5, yawOffset: Math.PI / 2, cameraDistance: 34, cameraHeight: 9 },
+  { name: 'F-22 Raptor', url: '/models/f22.glb', scale: 1.0, yawOffset: 0, cameraDistance: 38, cameraHeight: 10, exhaustScale: 1.0 },
+  { name: 'F-35-style Stealth Jet', url: '/models/f35.glb', scale: 9.5, yawOffset: Math.PI / 2, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.45 },
+  { name: 'F-16 Fighting Falcon', url: '/models/f16.glb', scale: 1.0, yawOffset: 0, cameraDistance: 34, cameraHeight: 9, exhaustScale: 0.9 },
 ];
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -25,10 +27,10 @@ const messageEl = document.getElementById('message')!;
 const helpEl = document.getElementById('help')!;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 0.55;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -38,30 +40,30 @@ scene.fog = new THREE.FogExp2(0xcfe0ee, 0.00003);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 30000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.25, 0.6, 0.85);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.03, 0.3, 0.98);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const hemi = new THREE.HemisphereLight(0xeaf4ff, 0x8d9b7d, 1.0);
+const hemi = new THREE.HemisphereLight(0xddeeff, 0x7f8d70, 0.35);
 scene.add(hemi);
-const sunLight = new THREE.DirectionalLight(0xfff3dc, 3.0);
+const sunLight = new THREE.DirectionalLight(0xfff0d8, 0.75);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(4096,4096);
+sunLight.shadow.mapSize.set(2048,2048);
 const d=3000; sunLight.shadow.camera.left=-d; sunLight.shadow.camera.right=d; sunLight.shadow.camera.top=d; sunLight.shadow.camera.bottom=-d;
 sunLight.shadow.camera.near=50; sunLight.shadow.camera.far=7000; sunLight.shadow.bias=-0.0003;
 scene.add(sunLight);
 scene.add(sunLight.target);
-const fillLight = new THREE.DirectionalLight(0xc9ddff, 0.8);
+const fillLight = new THREE.DirectionalLight(0xc9ddff, 0.2);
 fillLight.position.set(-400, 300, -300);
 scene.add(fillLight);
-const ambient = new THREE.AmbientLight(0xffffff, 0.2);
+const ambient = new THREE.AmbientLight(0xffffff, 0.08);
 scene.add(ambient);
 const sky = new Sky();
 sky.scale.setScalar(30000);
 scene.add(sky);
 const skyUniforms = sky.material.uniforms;
-skyUniforms['turbidity'].value = 4; skyUniforms['rayleigh'].value = 2.2;
-skyUniforms['mieCoefficient'].value = 0.0015; skyUniforms['mieDirectionalG'].value = 0.7;
+skyUniforms['turbidity'].value = 8; skyUniforms['rayleigh'].value = 1.2;
+skyUniforms['mieCoefficient'].value = 0.0008; skyUniforms['mieDirectionalG'].value = 0.6;
 const sun = new THREE.Vector3();
 sun.setFromSphericalCoords(1, THREE.MathUtils.degToRad(88 - 20), THREE.MathUtils.degToRad(135));
 skyUniforms['sunPosition'].value.copy(sun);
@@ -109,6 +111,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleCamera();
   if (e.code === 'Digit1') switchPlane(0);
   if (e.code === 'Digit2') switchPlane(1);
+  if (e.code === 'Digit3') switchPlane(2);
   if (e.code === 'KeyR') resetPlayer();
   if (e.code === 'KeyF') flipCurrentPlane();
   if (e.code === 'KeyG') toggleGear();
@@ -268,7 +271,7 @@ function prepareModel(root:THREE.Object3D, def:PlaneDef){
   const autoYaw = size.x>size.z ? Math.PI/2 : 0; wrap.rotation.y = autoYaw + def.yawOffset; wrap.scale.setScalar(def.scale);
   const box2=new THREE.Box3().setFromObject(wrap); const c2=new THREE.Vector3(); box2.getCenter(c2); wrap.position.sub(c2); return wrap;
 }
-async function loadPlaneDef(def:PlaneDef):Promise<THREE.Object3D>{ let raw=rawModelCache.get(def.url); if(!raw){ const gltf=await loader.loadAsync(def.url); raw=gltf.scene; rawModelCache.set(def.url,raw);} return prepareModel(raw.clone(true),def); }
+async function loadPlaneDef(def:PlaneDef):Promise<THREE.Object3D>{ let raw=rawModelCache.get(def.url); if(!raw){ try { const gltf=await loader.loadAsync(def.url); raw=gltf.scene; rawModelCache.set(def.url,raw);} catch(e){ console.warn('Model load failed, using F-22 fallback', def.url, e); const fallback='/models/f22.glb'; const gltf=await loader.loadAsync(fallback); raw=gltf.scene; rawModelCache.set(def.url,raw); } } return prepareModel(raw.clone(true),def); }
 function clearPlayerModel(){ if(player.model){ player.group.remove(player.model); player.model=null; } }
 
 type Exhaust = { group:THREE.Group; particles:{mesh:THREE.Mesh; life:number; maxLife:number; vel:THREE.Vector3}[]; spawnAcc:number; baseScale:number };
@@ -295,7 +298,7 @@ const turretGun = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.22,2.8), new THREE
 const muzzlePoint = new THREE.Object3D(); muzzlePoint.position.set(0,0.25,-2.7); turretPivot.add(muzzlePoint);
 const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.35,8,8), new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0})); muzzleFlash.position.copy(muzzlePoint.position); turretPivot.add(muzzleFlash);
 
-function updateTurretPosition(){ if(!player.model){ turretPivot.position.set(0,1.2,-4.5); playerExhaust.group.visible=false; return; } player.group.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(player.model); const inv=new THREE.Matrix4().copy(player.group.matrixWorld).invert(); box.applyMatrix4(inv); const size=new THREE.Vector3(); box.getSize(size); turretPivot.position.set(0, box.max.y+0.15, box.min.z+size.z*0.28); playerExhaust.group.visible=true; playerExhaust.baseScale=Math.max(1.4,size.y*0.28); (playerExhaust.group as any).userData.tailOffset=new THREE.Vector3(0, box.min.y+size.y*0.45, box.max.z+0.8); }
+function updateTurretPosition(){ if(!player.model){ turretPivot.position.set(0,1.2,-4.5); playerExhaust.group.visible=false; return; } player.group.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(player.model); const inv=new THREE.Matrix4().copy(player.group.matrixWorld).invert(); box.applyMatrix4(inv); const size=new THREE.Vector3(); box.getSize(size); turretPivot.position.set(0, box.max.y+0.15, box.min.z+size.z*0.28); playerExhaust.group.visible=true; playerExhaust.baseScale=Math.max(1.4,size.y*0.28) * (player.def.exhaustScale ?? 1); (playerExhaust.group as any).userData.tailOffset=new THREE.Vector3(0, box.min.y+size.y*0.45, box.max.z+0.8); }
 
 async function switchPlane(index:number){ const def=PLANE_DEFS[index]; if(!def) return; const same=player.def===def; player.def=def; hudAircraft.textContent=def.name; showMessage(def.name,1200); if(same&&player.model) return; const model=await loadPlaneDef(def); clearPlayerModel(); player.model=model; player.group.add(model); updateTurretPosition(); }
 function toggleCamera(){ player.cameraMode=player.cameraMode==='chase'?'cockpit':'chase'; showMessage(player.cameraMode==='chase'?'CHASE CAM':'COCKPIT CAM',800); }
