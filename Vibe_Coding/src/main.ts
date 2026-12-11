@@ -376,6 +376,7 @@ function fireGun(){
 function updateTracers(dt:number){ for(let i=tracers.length-1;i>=0;i--){ const t=tracers[i]; t.life-=dt; (t.line.material as THREE.LineBasicMaterial).opacity=Math.max(0,t.life/t.maxLife); if(t.life<=0){ scene.remove(t.line); t.line.geometry.dispose(); (t.line.material as THREE.Material).dispose(); tracers.splice(i,1);} } }
 
 let lastMissileTime = 0;
+let missileHardpoint = 0;
 let lastBarrageTime = 0;
 let lastNukeTime = 0;
 type Flare={mesh:THREE.Mesh; vel:THREE.Vector3; life:number; maxLife:number};
@@ -416,19 +417,17 @@ function makeMissileMesh(){
   flame.rotation.x = -Math.PI/2; flame.position.z = 2.2; flame.name='flame'; g.add(flame);
   return g;
 }
-function pickClosestFrontEnemy(pos:THREE.Vector3, dir:THREE.Vector3, exclude:Set<Enemy>){
-  let target:Enemy|null=null; let best=Infinity;
+function pickClosestFrontEnemy(pos:THREE.Vector3, _dir:THREE.Vector3, exclude:Set<Enemy>){
+  // Pick nearest alive enemy, preferring ones with fewer missiles already homing in.
+  let target:Enemy|null=null; let bestScore=Infinity;
   for(const e of enemies){
     if(e.dead || exclude.has(e)) continue;
-    const toE = e.group.position.clone().sub(pos);
-    const d = toE.length();
-    const forwardDot = toE.clone().normalize().dot(dir);
-    if(forwardDot < 0.15) continue;
-    if(d < best){ best=d; target=e; }
-  }
-  // fallback: absolute closest
-  if(!target){
-    for(const e of enemies){ if(e.dead||exclude.has(e)) continue; const d=e.group.position.distanceTo(pos); if(d<best){best=d; target=e;} }
+    const d = e.group.position.distanceTo(pos);
+    let incoming = 0;
+    for(const m of missiles){ if(m.target === e) incoming++; }
+    // Score balances distance and target saturation so salvos spread across planes.
+    const score = d + incoming * 250;
+    if(score < bestScore){ bestScore=score; target=e; }
   }
   return target;
 }
@@ -446,9 +445,13 @@ function fireMissile(){
   if(now-lastMissileTime < 0.15) return;
   lastMissileTime = now;
   const {pos, dir} = getTurretMuzzleWorld();
-  // fire from under plane
+  // fire from under wings, alternating left/right
   const down = new THREE.Vector3(0,-1,0).applyQuaternion(player.group.quaternion);
-  const launchPos = pos.clone().add(down.multiplyScalar(2.2));
+  const right = new THREE.Vector3(1,0,0).applyQuaternion(player.group.quaternion);
+  const side = (missileHardpoint++ % 2 === 0) ? 1 : -1;
+  const launchPos = pos.clone()
+    .add(down.multiplyScalar(1.8))
+    .add(right.multiplyScalar(side * 5.5));
   const target = pickClosestFrontEnemy(launchPos, dir, new Set());
   launchMissile(launchPos, dir, target, 260);
   showMessage('MISSILE', 400); playMissile();
@@ -599,21 +602,32 @@ function updateMissiles(dt:number){
       if(flame) (flame.material as THREE.MeshBasicMaterial).opacity = 0.95;
     }
     if(m.target && m.target.dead) m.target = null;
-    if(!m.target){
-      let best=Infinity;
-      const dir = m.vel.clone().normalize();
-      for(const e of enemies){ if(e.dead) continue; const toE=e.group.position.clone().sub(m.mesh.position); const d=toE.length(); const dot=toE.normalize().dot(dir); if(dot<0.1) continue; if(d<best){best=d; m.target=e;} }
-      // fallback absolute closest
-      if(!m.target){ for(const e of enemies){ if(e.dead) continue; const d=e.group.position.distanceTo(m.mesh.position); if(d<best){best=d; m.target=e;} } }
-    }
-    if(m.target){
-      const desired = m.target.group.position.clone().sub(m.mesh.position).normalize();
-      const steer = desired.multiplyScalar(20*dt);
-      m.vel.add(steer).normalize().multiplyScalar(Math.max(320, m.vel.length()));
-      m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), m.vel.clone().normalize());
-    }
-    // before ignition, just coast forward with slight drop
-    if(!m.ignited){
+    // Always auto-lock nearest air target (guided), spreading missiles across planes.
+    if(m.ignited){
+      let bestScore=Infinity;
+      let best:Enemy|null=null;
+      for(const e of enemies){
+        if(e.dead) continue;
+        const d=e.group.position.distanceTo(m.mesh.position);
+        let incoming = 0;
+        for(const other of missiles){ if(other!==m && other.target===e) incoming++; }
+        const score = d + incoming * 220;
+        if(score < bestScore){ bestScore=score; best=e; }
+      }
+      if(best) m.target = best;
+      if(m.target){
+        const desired = m.target.group.position.clone().sub(m.mesh.position).normalize();
+        const currentDir = m.vel.clone().normalize();
+        // Strong homing: steer aggressively toward locked target.
+        const turnRate = 8.5; // higher = tighter guided turns
+        const steer = desired.sub(currentDir).multiplyScalar(turnRate * dt);
+        const newDir = currentDir.add(steer).normalize();
+        const speed = Math.max(380, m.vel.length());
+        m.vel.copy(newDir).multiplyScalar(speed);
+        m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1), newDir);
+      }
+    } else {
+      // before ignition, just coast forward with slight drop
       m.vel.y -= 2*dt;
       m.vel.multiplyScalar(0.999);
     }
