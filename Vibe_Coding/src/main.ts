@@ -27,7 +27,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.85;
+renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -53,8 +53,12 @@ skyUniforms['sunPosition'].value.copy(sun);
 sunLight.position.copy(sun).multiplyScalar(2000);
 
 // Land base - water polygons sit on top (avoids z-fighting)
-const landBase = new THREE.Mesh(new THREE.PlaneGeometry(50000, 50000), new THREE.MeshStandardMaterial({ color: 0x7c8a74, roughness: 1 }));
-landBase.rotation.x = -Math.PI / 2; landBase.position.y = 0; scene.add(landBase);
+const groundCanvas=document.createElement('canvas'); groundCanvas.width=256; groundCanvas.height=256; const gctx=groundCanvas.getContext('2d')!;
+gctx.fillStyle='#7f8d74'; gctx.fillRect(0,0,256,256);
+for(let i=0;i<4000;i++){ const v=110+Math.floor(Math.random()*50); gctx.fillStyle=`rgb(${v},${v+10},${v-10})`; gctx.fillRect(Math.random()*256,Math.random()*256,2,2); }
+const groundTex=new THREE.CanvasTexture(groundCanvas); groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping; groundTex.repeat.set(80,80); groundTex.colorSpace=THREE.SRGBColorSpace;
+const landBase = new THREE.Mesh(new THREE.PlaneGeometry(50000, 50000), new THREE.MeshStandardMaterial({ map:groundTex, color: 0xb7c2ad, roughness: 1, metalness:0.02 }));
+landBase.rotation.x = -Math.PI / 2; landBase.position.y = 0; landBase.receiveShadow=false; scene.add(landBase);
 
 type MapData = { bbox:number[]; center:[number,number]; waters:{pts:[number,number][]}[]; roads:{pts:[number,number][];kind?:string}[]; buildings:{c:[number,number];w:number;d:number;h:number}[]; parks:{pts:[number,number][]}[] };
 let mapData: MapData | null = null;
@@ -789,12 +793,30 @@ function generateCity(){
   const tower = new THREE.Mesh(new THREE.CylinderGeometry(6,8,50,10), new THREE.MeshStandardMaterial({color:0xd0d7dd, roughness:0.5}));
   tower.position.set(-450,25,-3180); scene.add(tower);
 
-  // --- Buildings (instanced) ---
+  // --- Buildings (instanced, varied realistic materials) ---
   const geo=new THREE.BoxGeometry(1,1,1);
-  const mats=[new THREE.MeshStandardMaterial({color:0xa4adb6,roughness:0.85,metalness:0.1}), darkMat, glassMat];
-  const total=9000; const perMat=Math.ceil(total/3);
-  const insts=mats.map(m=>{ const inst=new THREE.InstancedMesh(geo,m,perMat); inst.instanceMatrix.setUsage(THREE.StaticDrawUsage); scene.add(inst); return inst; });
-  const counts=[0,0,0]; const dummy=new THREE.Object3D();
+  const makeWindowTex = () => {
+    const c=document.createElement('canvas'); c.width=64; c.height=128; const ctx=c.getContext('2d')!;
+    ctx.fillStyle='#8fa0ad'; ctx.fillRect(0,0,64,128);
+    for(let y=6;y<128;y+=14){ for(let x=4;x<64;x+=12){
+      const lit=Math.random()>0.35;
+      ctx.fillStyle=lit?'#cfe6ff':'#5f7f96';
+      ctx.fillRect(x,y,7,9);
+      ctx.strokeStyle='rgba(40,50,60,0.6)'; ctx.strokeRect(x,y,7,9);
+    }}
+    const tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(1,2); tex.colorSpace=THREE.SRGBColorSpace; return tex;
+  };
+  const windowTex = makeWindowTex();
+  const mats=[
+    new THREE.MeshStandardMaterial({color:0xb7c1c9,roughness:0.82,metalness:0.08}),
+    new THREE.MeshStandardMaterial({color:0x8f9aa3,roughness:0.9,metalness:0.05}),
+    new THREE.MeshStandardMaterial({color:0x9fb6c8,roughness:0.25,metalness:0.35, map:windowTex, emissive:new THREE.Color(0x223344), emissiveIntensity:0.15}),
+    new THREE.MeshStandardMaterial({color:0xc8b9a5,roughness:0.95,metalness:0.03}),
+  ];
+  const total=9000; const perMat=Math.ceil(total/mats.length);
+  const insts=mats.map(m=>{ const inst=new THREE.InstancedMesh(geo,m,perMat); inst.instanceMatrix.setUsage(THREE.StaticDrawUsage); inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(perMat*3),3); scene.add(inst); return inst; });
+  const counts=[0,0,0,0]; const dummy=new THREE.Object3D();
+  const colorTmp=new THREE.Color();
   function isWaterArea(x:number,z:number){
     if(z > -1200 && z < 12000){ // south ocean area, but keep a peninsula
       // peninsula land
@@ -828,12 +850,19 @@ function generateCity(){
     let h=10+Math.random()*25; if(mid) h=18+Math.random()*55; if(downtown) h=45+Math.random()*180;
     if(z>600) h=12+Math.random()*40; // island buildings smaller
     const w=12+Math.random()*28; const d=12+Math.random()*28;
-    const mi = downtown ? (Math.random()<0.6?2:(i%3)) : (i%3);
+    const mi = downtown ? (Math.random()<0.55?2:Math.floor(Math.random()*mats.length)) : Math.floor(Math.random()*mats.length);
     if(counts[mi]>=perMat) continue;
-    dummy.position.set(x,h/2,z); dummy.scale.set(w,h,d); dummy.rotation.y=Math.random()*Math.PI; dummy.updateMatrix(); insts[mi].setMatrixAt(counts[mi]++, dummy.matrix);
+    dummy.position.set(x,h/2,z); dummy.scale.set(w,h,d); dummy.rotation.y=Math.random()*Math.PI; dummy.updateMatrix();
+    const idx = counts[mi];
+    insts[mi].setMatrixAt(idx, dummy.matrix);
+    // slight per-building color variation
+    const v = 0.85 + Math.random()*0.3;
+    colorTmp.setRGB(v, v, v* (mi===3 ? 0.95 : 1.0));
+    insts[mi].setColorAt(idx, colorTmp);
+    counts[mi]++;
     if (buildingColliders.length < 4000 && Math.random() < 0.5) buildingColliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x,h/2,z), new THREE.Vector3(w*0.85,h,d*0.85)));
   }
-  for(let m=0;m<3;m++){ insts[m].count=counts[m]; insts[m].instanceMatrix.needsUpdate=true; }
+  for(let m=0;m<mats.length;m++){ insts[m].count=counts[m]; insts[m].instanceMatrix.needsUpdate=true; if(insts[m].instanceColor) insts[m].instanceColor.needsUpdate=true; }
 }
 
 function animate(){ requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),0.05); const now=performance.now()/1000; updatePlayer(dt); updateEnemies(dt,now); updateTracers(dt); updateMissiles(dt); updateMissileTrails(dt); updateFlares(dt); updateNukes(dt); updateExplosions(dt);
