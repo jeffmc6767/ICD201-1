@@ -641,7 +641,10 @@ function updatePlayer(dt:number){
   if(keys['ShiftLeft']||keys['ShiftRight']||keys['ArrowUp']) player.throttle += dt*0.35;
   if(keys['ControlLeft']||keys['ControlRight']||keys['ArrowDown']) player.throttle -= dt*0.35;
   player.throttle=clamp(player.throttle,0,1);
-  const maxSpeed=player.gearDown?420:520; player.speed=damp(player.speed, maxSpeed*player.throttle, 1.2, dt);
+  const afterburner = !!keys['KeyZ'] && !player.gearDown;
+  const maxSpeed=player.gearDown?420:(afterburner?1200:520);
+  if(afterburner) player.throttle = 1;
+  player.speed=damp(player.speed, maxSpeed*player.throttle, afterburner?2.5:1.2, dt);
   const pitchInput=(keys['KeyS']?1:0)-(keys['KeyW']?1:0); const rollInput=(keys['KeyD']?1:0)-(keys['KeyA']?1:0); const yawInput=(keys['KeyE']?1:0)-(keys['KeyQ']?1:0);
   const speedFactor=clamp(player.speed/260,0.45,1.2); const q=player.group.quaternion;
   q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), pitchInput*1.1*speedFactor*dt));
