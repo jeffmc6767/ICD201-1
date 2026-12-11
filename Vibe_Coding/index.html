@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toronto Jet Dogfight</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="c"></canvas>
+      <div id="hud">
+        <div id="hud-left">
+          <div class="hud-block">
+            <div class="hud-label">AIRCRAFT</div>
+            <div id="hud-aircraft" class="hud-value">F-22 Raptor</div>
+          </div>
+          <div class="hud-block">
+            <div class="hud-label">SPEED</div>
+            <div class="hud-value"><span id="hud-speed">0</span> <span class="hud-unit">km/h</span></div>
+          </div>
+          <div class="hud-block">
+            <div class="hud-label">ALTITUDE</div>
+            <div class="hud-value"><span id="hud-alt">0</span> <span class="hud-unit">m</span></div>
+          </div>
+          <div class="hud-block">
+            <div class="hud-label">THROTTLE</div>
+            <div class="throttle-bar"><div id="hud-throttle-fill"></div></div>
+          </div>
+          <div class="hud-block">
+            <div class="hud-label">GEAR</div>
+            <div id="hud-gear" class="hud-value gear-down">DOWN</div>
+          </div>
+
+        </div>
+        <div id="hud-center">
+          <div id="crosshair">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div id="hitmarker">+</div>
+        </div>
+        <div id="hud-right">
+          <div class="hud-block right">
+            <div class="hud-label">TARGETS</div>
+            <div id="hud-targets" class="hud-value">0</div>
+          </div>
+          <div class="hud-block right">
+            <div class="hud-label">SCORE</div>
+            <div id="hud-score" class="hud-value">0</div>
+          </div>
+          <div class="hud-block right">
+            <div class="hud-label">WEAPON</div>
+            <div class="hud-value">M61 CANNON</div>
+          </div>
+          <div class="hud-block right radar-block">
+            <div class="hud-label">RADAR</div>
+            <canvas id="radar" width="180" height="180"></canvas>
+            <div class="radar-range">RANGE 3000m</div>
+          </div>
+        </div>
+      </div>
+            <div id="help">
+        <div class="help-title">FLIGHT CONTROLS</div>
+        <div class="help-grid">
+          <span>W / S</span><span>Pitch up / down</span>
+          <span>A / D</span><span>Roll left / right</span>
+          <span>Q / E</span><span>Yaw left / right</span>
+          <span>Shift / Ctrl / ↑↓</span><span>Throttle up / down</span>
+          <span>Mouse</span><span>Aim turret</span>
+          <span>Click / Space</span><span>Fire cannon</span>
+          <span>G</span><span>Landing gear up / down</span>
+          <span>V</span><span>Toggle camera</span>
+          <span>1 / 2</span><span>Switch F-22 / F-35</span>
+          <span>R</span><span>Reset (runway)</span>
+          <span>F</span><span>Rotate model 90°</span>
+          <span>H</span><span>Toggle help</span>
+        </div>
+        <div class="help-note">Click to capture mouse. Ocean mode (lightweight). Models: F-22 Raptor (Halcyon), F-35-style stealth jet (Mint, CC0).</div>
+      </div>
+      <div id="message"></div>
+      <div id="death-screen" class="hidden">
+        <div class="death-card">
+          <div class="death-title">AIRCRAFT DESTROYED</div>
+          <div id="death-cause" class="death-cause">CRASHED</div>
+          <div class="death-stats">
+            <div class="death-stat"><span class="label">SCORE</span><span id="death-score" class="value">0</span></div>
+            <div class="death-stat"><span class="label">TARGETS DOWNED</span><span id="death-kills" class="value">0</span></div>
+          </div>
+          <div class="death-restart">PRESS <kbd>R</kbd> TO RESTART ON RUNWAY</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,273 @@
+:root {
+  --hud: #9fffd7;
+  --hud-dim: rgba(159, 255, 215, 0.55);
+  --bg: #05090c;
+  --danger: #ff7a6a;
+}
+* { box-sizing: border-box; }
+html, body, #app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  color: var(--hud);
+}
+canvas#c {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: 22px 26px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-shadow: 0 0 12px rgba(120, 255, 200, 0.25);
+}
+#hud-left, #hud-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 180px;
+}
+.hud-block.right { text-align: right; }
+.hud-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--hud-dim);
+  margin-bottom: 2px;
+}
+.hud-value {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.hud-unit {
+  font-size: 12px;
+  color: var(--hud-dim);
+  margin-left: 4px;
+}
+.throttle-bar {
+  width: 160px;
+  height: 6px;
+  background: rgba(159,255,215,0.12);
+  border: 1px solid rgba(159,255,215,0.25);
+  position: relative;
+}
+#hud-throttle-fill {
+  height: 100%;
+  width: 30%;
+  background: linear-gradient(90deg, #5fd6a6, #b8ffe6);
+  box-shadow: 0 0 10px rgba(159,255,215,0.5);
+}
+#hud-gear.gear-down { color: #ffd27a; text-shadow: 0 0 12px rgba(255, 210, 122, 0.35); }
+#hud-gear.gear-up { color: #9fffd7; }
+#hud-gear.gear-transit { color: #fff3a0; }
+
+#hud-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  height: 120px;
+}
+#crosshair {
+  position: absolute;
+  inset: 0;
+}
+#crosshair span {
+  position: absolute;
+  background: rgba(159,255,215,0.9);
+  box-shadow: 0 0 6px rgba(159,255,215,0.6);
+}
+#crosshair span:nth-child(1) { width: 18px; height: 2px; left: 18px; top: 59px; }
+#crosshair span:nth-child(2) { width: 18px; height: 2px; right: 18px; top: 59px; }
+#crosshair span:nth-child(3) { width: 2px; height: 18px; top: 18px; left: 59px; }
+#crosshair span:nth-child(4) { width: 2px; height: 18px; bottom: 18px; left: 59px; }
+#crosshair::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 6px; height: 6px;
+  margin: -3px 0 0 -3px;
+  border: 1px solid rgba(159,255,215,0.9);
+  border-radius: 50%;
+}
+#hitmarker {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  font-size: 28px;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.08s ease-out;
+  text-shadow: 0 0 10px rgba(255,255,255,0.8);
+}
+#hitmarker.show { opacity: 1; }
+
+.radar-block { margin-top: 10px; }
+#radar {
+  width: 180px;
+  height: 180px;
+  display: block;
+  margin-left: auto;
+  border-radius: 50%;
+  background: rgba(4, 20, 16, 0.55);
+  border: 1px solid rgba(159,255,215,0.28);
+  box-shadow: 0 0 18px rgba(120,255,200,0.08), inset 0 0 30px rgba(80,255,180,0.06);
+}
+.radar-range {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--hud-dim);
+  margin-top: 6px;
+  text-align: right;
+}
+
+#help {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  background: rgba(5, 12, 16, 0.45);
+  border: 1px solid rgba(159,255,215,0.15);
+  padding: 14px 16px;
+  backdrop-filter: blur(4px);
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(220,255,242,0.88);
+  max-width: 360px;
+  pointer-events: none;
+}
+.help-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--hud);
+  margin-bottom: 8px;
+}
+.help-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 2px 10px;
+}
+.help-grid span:nth-child(odd) { color: #d7fff0; }
+.help-note {
+  margin-top: 10px;
+  color: rgba(220,255,242,0.55);
+  font-size: 10px;
+}
+#message {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: #eafff8;
+  text-shadow: 0 0 18px rgba(120,255,200,0.4);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  text-align: center;
+  z-index: 5;
+}
+#message.show { opacity: 1; }
+#message small { display:block; font-size: 11px; letter-spacing: 1px; color: rgba(220,255,242,0.7); margin-top: 8px; }
+
+/* Death screen */
+#death-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(60,10,10,0.25) 0%, rgba(5,0,0,0.72) 70%);
+  z-index: 20;
+  pointer-events: none;
+}
+#death-screen.hidden { display: none; }
+.death-card {
+  text-align: center;
+  padding: 36px 48px;
+  border: 1px solid rgba(255, 120, 100, 0.35);
+  background: rgba(20, 6, 6, 0.6);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 60px rgba(255, 60, 40, 0.12);
+}
+.death-title {
+  font-size: 34px;
+  letter-spacing: 6px;
+  color: #ff8a7a;
+  text-shadow: 0 0 30px rgba(255, 80, 60, 0.5);
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.death-cause {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: rgba(255, 200, 190, 0.8);
+  margin-bottom: 24px;
+}
+.death-stats {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  margin-bottom: 26px;
+}
+.death-stat .label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(255,220,215,0.55);
+  margin-bottom: 6px;
+}
+.death-stat .value {
+  display: block;
+  font-size: 28px;
+  color: #ffe8e4;
+}
+.death-restart {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #d7fff0;
+  margin-top: 8px;
+}
+.death-restart kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid rgba(159,255,215,0.5);
+  border-radius: 3px;
+  color: #9fffd7;
+  font-family: inherit;
+}
+
+@media (max-width: 800px) {
+  #help { display: none; }
+  .hud-value { font-size: 18px; }
+  #radar { width: 130px; height: 130px; }
+}
+#radar {
+  display: block;
+  width: 160px;
+  height: 160px;
+  border: 1px solid rgba(159,255,215,0.25);
+  border-radius: 50%;
+  background: rgba(0,10,6,0.25);
+  margin-top: 4px;
+}
+.radar-range {
+  font-size: 9px;
+  color: rgba(159,255,215,0.55);
+  letter-spacing: 1px;
+  margin-top: 4px;
+  text-align: right;
+}
+.gear-down { color: #9fffd7; }
+.gear-up { color: #ffd27a; }
