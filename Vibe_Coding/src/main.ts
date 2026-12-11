@@ -838,7 +838,8 @@ function generateCity(){
 
 function animate(){ requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),0.05); const now=performance.now()/1000; updatePlayer(dt); updateEnemies(dt,now); updateTracers(dt); updateMissiles(dt); updateMissileTrails(dt); updateFlares(dt); updateNukes(dt); updateExplosions(dt);
   if(playerExhaust.group.visible && !player.dead){
-    const power = clamp((player.throttle*0.7 + (player.speed/520)*0.3), 0.18, 1);
+    const afterburner = !!keys['KeyZ'] && !player.gearDown;
+    const power = clamp((player.throttle*0.7 + (player.speed/520)*0.3) + (afterburner?0.6:0), 0.18, 1.6);
     let tail = (playerExhaust.group as any).userData.tailOffset as THREE.Vector3 | undefined;
     if (!tail) tail = new THREE.Vector3(0, 0, 7);
     const tailWorld = tail.clone().applyMatrix4(player.group.matrixWorld);
