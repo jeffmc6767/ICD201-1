@@ -188,7 +188,7 @@ function beep(freq=440, dur=0.08, type:OscillatorType='sawtooth', vol=0.03, slid
 function noiseBurst(dur=0.2, vol=0.08){
   try{ const ctx=ensureAudio(); const buffer=ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate); const data=buffer.getChannelData(0); for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(1-i/data.length); const src=ctx.createBufferSource(); src.buffer=buffer; const g=ctx.createGain(); g.gain.value=vol; src.connect(g).connect(ctx.destination); src.start(); }catch{}
 }
-function playGun(){ beep(140+Math.random()*60,0.06,'square',0.09,-80); noiseBurst(0.03,0.05); }
+function playGun(){ beep(140+Math.random()*60,0.06,'square',0.22,-80); noiseBurst(0.03,0.16); }
 function playMissile(){ beep(220,0.25,'sawtooth',0.04, -120); noiseBurst(0.15,0.04); }
 function playExplosion(big=false){ noiseBurst(big?1.2:0.35, big?0.22:0.09); beep(big?60:90, big?0.8:0.25,'sine', big?0.06:0.03, -40); }
 function playFlare(){ beep(1200,0.12,'triangle',0.03, 400); beep(900,0.18,'sine',0.02, 300); }
@@ -219,13 +219,13 @@ function playStartupSound(){
   if(startupPlayed) return;
   // Prefer trimmed spool-up (clean startup, no shutdown tail)
   if(audioBuffers['startupTrim']){
-    playBuffer('startupTrim', 0.7, 1, false, undefined, 0, 3.0, 4.0);
+    playBuffer('startupTrim', 0.7, 1, false, 4, 0, 0.3, 0.8);
     startupPlayed = true;
     return;
   }
   // Fallback: long upload starts at 23s and ends before 40s
   if(audioBuffers['startupLong']){
-    playBuffer('startupLong', 0.7, 1, false, 16, 23, 3.0, 4.0);
+    playBuffer('startupLong', 0.7, 1, false, 5, 23, 0.3, 0.8);
     startupPlayed = true;
     return;
   }
@@ -249,8 +249,9 @@ function updateEngineSound(){
     if(engineNode){
       const t=clamp(player.throttle,0,1);
       const speedFactor = clamp(player.speed/520, 0, 1);
-      const targetRate = 0.85 + t*0.45 + speedFactor*0.25;
-      const targetVol = player.dead ? 0.0001 : (0.04 + t*0.22 + speedFactor*0.08);
+      const afterburner = !!keys['KeyZ'] && !player.gearDown && !player.dead;
+      const targetRate = 0.85 + t*0.45 + speedFactor*0.25 + (afterburner ? 0.25 : 0);
+      const targetVol = player.dead ? 0.0001 : (0.04 + t*0.22 + speedFactor*0.08 + (afterburner ? 0.28 : 0));
       engineNode.src.playbackRate.setTargetAtTime(targetRate, audioCtx!.currentTime, 0.12);
       engineNode.gain.gain.setTargetAtTime(targetVol, audioCtx!.currentTime, 0.12);
     }
