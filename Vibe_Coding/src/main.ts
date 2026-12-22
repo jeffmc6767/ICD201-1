@@ -343,7 +343,7 @@ function updateExplosions(dt:number){ for(let i=explosions.length-1;i>=0;i--){ c
 
 type Enemy={group:THREE.Group;health:number;dead:boolean;speed:number;radius:number;target:THREE.Vector3;nextThink:number;hitFlash:number; marker:THREE.Mesh; exhaust:Exhaust;};
 const enemies:Enemy[]=[];
-function randomTarget(){ const base=lonLatToXZ(mapCenterLon,mapCenterLat); return new THREE.Vector3(base.x+(Math.random()-0.5)*7000, 250+Math.random()*1100, base.y+(Math.random()-0.5)*7000); }
+function randomTarget(){ const base=lonLatToXZ(mapCenterLon,mapCenterLat); return new THREE.Vector3(base.x+(Math.random()-0.5)*26000, 250+Math.random()*1800, base.y+(Math.random()-0.5)*26000); }
 function enemySpawnPoint(){ const forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.group.quaternion); const right=new THREE.Vector3(1,0,0).applyQuaternion(player.group.quaternion); const base=player.group.position.clone().add(forward.multiplyScalar(800+Math.random()*1200)).add(right.multiplyScalar((Math.random()-0.5)*1400)); base.y=300+Math.random()*800; return base; }
 
 async function spawnEnemy(def:PlaneDef,pos?:THREE.Vector3){
@@ -859,10 +859,10 @@ function generateCity(){
   };
   const windowTex = makeWindowTex();
   const mats=[
-    new THREE.MeshStandardMaterial({color:0xb7c1c9,roughness:0.82,metalness:0.08}),
-    new THREE.MeshStandardMaterial({color:0x8f9aa3,roughness:0.9,metalness:0.05}),
-    new THREE.MeshStandardMaterial({color:0x9fb6c8,roughness:0.25,metalness:0.35, map:windowTex, emissive:new THREE.Color(0x223344), emissiveIntensity:0.15}),
-    new THREE.MeshStandardMaterial({color:0xc8b9a5,roughness:0.95,metalness:0.03}),
+    new THREE.MeshStandardMaterial({color:0xd5dde3,roughness:0.78,metalness:0.06}),
+    new THREE.MeshStandardMaterial({color:0xc3ccd3,roughness:0.85,metalness:0.05}),
+    new THREE.MeshStandardMaterial({color:0xc7dced,roughness:0.22,metalness:0.3, map:windowTex, emissive:new THREE.Color(0x334455), emissiveIntensity:0.12}),
+    new THREE.MeshStandardMaterial({color:0xe2d8c8,roughness:0.9,metalness:0.03}),
   ];
   const total=9000; const perMat=Math.ceil(total/mats.length);
   const insts=mats.map(m=>{ const inst=new THREE.InstancedMesh(geo,m,perMat); inst.instanceMatrix.setUsage(THREE.StaticDrawUsage); inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(perMat*3),3); inst.castShadow=true; inst.receiveShadow=true; scene.add(inst); return inst; });
@@ -907,8 +907,8 @@ function generateCity(){
     const idx = counts[mi];
     insts[mi].setMatrixAt(idx, dummy.matrix);
     // slight per-building color variation
-    const v = 0.85 + Math.random()*0.3;
-    colorTmp.setRGB(v, v, v* (mi===3 ? 0.95 : 1.0));
+    const v = 0.95 + Math.random()*0.25;
+    colorTmp.setRGB(v, v, v* (mi===3 ? 0.97 : 1.0));
     insts[mi].setColorAt(idx, colorTmp);
     counts[mi]++;
     if (buildingColliders.length < 4000 && Math.random() < 0.5) buildingColliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x,h/2,z), new THREE.Vector3(w*0.85,h,d*0.85)));
